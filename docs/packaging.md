@@ -192,7 +192,7 @@ snapcraft lint ./limusic-community_1.4.1-7_amd64.snap
 
 Snapd owns updates. The upstream Tauri updater is disabled only in this Snap
 build with a build-time patch, so the app never tries to replace its own files.
-When the Snap is published, update it with:
+Update a store install with:
 
 ```bash
 sudo snap refresh limusic-community
@@ -202,13 +202,18 @@ For a local build, rebuild and reinstall with `--dangerous`.
 
 ## Publishing
 
-Releases are published only to GitHub, one release per channel. Nothing is
-uploaded to the Snap Store, and the recipe declares no named `dbus` or `mpris`
-slot, so a revision would pass automatic review if it were uploaded.
+The snap is published in the Snap Store as `limusic-community`; revision 5
+(`1.4.1-7`) is released to `latest/stable`. The store name `limusic` belongs to
+another publisher (`sidaliteir`, maintainer of `sidalit/limusic-snap`).
 
-The store name `limusic` belongs to another publisher (`sidaliteir`,
-maintainer of `sidalit/limusic-snap`); this project registered
-`limusic-community`, which stays unused.
+The recipe declares no named `dbus` or `mpris` slot, so revisions pass the
+store's automatic review without a human. Upload a build with:
+
+```bash
+snapcraft upload --release=latest/stable limusic-community_<version>_amd64.snap
+```
+
+The CI workflows publish to GitHub only; the store upload is a manual step.
 
 ## Release channels
 

@@ -21,6 +21,14 @@ desktop YouTube Music client built with Tauri, Rust and SvelteKit.
 
 ## Install
 
+From the Snap Store:
+
+```bash
+sudo snap install limusic-community
+```
+
+Or install a GitHub release directly:
+
 ```bash
 curl -LO https://github.com/NetNexusOrg/limusic-snap/releases/download/v1.4.1-7/limusic-community_1.4.1-7_amd64.snap
 curl -LO https://github.com/NetNexusOrg/limusic-snap/releases/download/v1.4.1-7/limusic-community_1.4.1-7_amd64.snap.sha256
@@ -43,9 +51,9 @@ Ubuntu 24.04 or newer on `amd64`. The app appears in the desktop menu, or run
 Only `stable` and `candidate` are built automatically. The `beta` and `edge`
 workflows exist but are not scheduled; they run only when triggered by hand.
 
-The Snap Store name `limusic` belongs to another publisher, so this project uses
-`limusic-community`. Nothing is published to the Snap Store: installations come
-from GitHub Releases, one release per channel.
+The Snap Store name `limusic` belongs to another publisher, so this project is
+published as `limusic-community`. Store installs track `latest/stable`; the
+GitHub Releases carry the same binaries for every channel.
 
 ## What works
 
