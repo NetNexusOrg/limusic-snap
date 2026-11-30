@@ -64,6 +64,7 @@ jobs:
       version: ${{ needs.plan.outputs.version }}
       upstream_label: ${{ format('{0} at {1}', needs.plan.outputs.ref, needs.plan.outputs.version) }}
       artifact_suffix: -edge
+      store_channels: edge
       prerelease: true
     secrets: inherit
 

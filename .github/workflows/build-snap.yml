@@ -24,6 +24,10 @@ on:
         description: Suffix for the uploaded artifact name, for example -edge
         required: false
         type: string
+      prerelease_revision:
+        description: Packaging revision for a prerelease tag (default 1)
+        required: false
+        type: string
     outputs:
       snap:
         description: File name of the built snap
@@ -58,12 +62,13 @@ jobs:
         if: inputs.upstream_tag != ''
         env:
           UPSTREAM_TAG: ${{ inputs.upstream_tag }}
+          PRERELEASE_REVISION: ${{ inputs.prerelease_revision }}
         run: |
           set -euo pipefail
           if [[ "$UPSTREAM_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             ./scripts/bump-upstream.sh "$UPSTREAM_TAG"
           else
-            ./scripts/prepare-prerelease.sh "$UPSTREAM_TAG"
+            ./scripts/prepare-prerelease.sh "$UPSTREAM_TAG" "${PRERELEASE_REVISION:-1}"
           fi
 
       - name: Switch to the upstream branch

@@ -6,7 +6,7 @@
 #
 # Prints `skip=true` when there is nothing new to publish. Otherwise prints
 # `skip=false` plus the release tag, packaging version, the source kind (`tag`
-# or `ref`) and the upstream ref to build. Human-readable messages go to stderr
+# or `ref`), the upstream ref to build and the packaging revision. Human-readable messages go to stderr
 # so the output stays parseable by the workflow.
 #
 # Requires GH_TOKEN (or a logged-in gh) and GITHUB_REPOSITORY. Set FORCE=true to
@@ -56,13 +56,27 @@ case "$channel" in
     ;;
   candidate)
     tag=$(gh api "repos/$upstream/releases?per_page=30" \
-      --jq '[.[] | select(.prerelease)][0].tag_name // empty')
+      --jq '[.[] | select(.prerelease and (.draft | not))][0].tag_name // empty')
     if [[ -z $tag ]]; then
       echo "$channel: no upstream prerelease yet; nothing to do" >&2
       echo "skip=true"
       exit 0
     fi
-    version="${tag#v}-1"
+    base=${tag#v}
+    # A prerelease is rebuilt as a new packaging revision when the recipe
+    # changes, so revisions keep counting up: 1.5.0-rc.3-1, -2, ... Without
+    # FORCE an existing revision means there is nothing to do.
+    escaped=${base//./\\.}
+    latest_revision=$(gh release list --repo "$repo" --limit 200 --json tagName \
+      --jq '.[].tagName' \
+      | sed -n "s/^v${escaped}-\\([0-9][0-9]*\\)$/\\1/p" | sort -n | tail -n1)
+    if [[ $force != true && -n $latest_revision ]]; then
+      echo "$channel: $tag is already published (revision $latest_revision); nothing to do" >&2
+      echo "skip=true"
+      exit 0
+    fi
+    revision=$(( ${latest_revision:-0} + 1 ))
+    version="$base-$revision"
     kind=tag
     ref=$tag
     release_tag="v$version"
@@ -91,5 +105,5 @@ if [[ $force != true ]] && has_release "$release_tag"; then
 fi
 
 echo "$channel: will publish $release_tag from $ref" >&2
-printf 'skip=false\nrelease_tag=%s\nversion=%s\nkind=%s\nref=%s\n' \
-  "$release_tag" "$version" "$kind" "$ref"
+printf 'skip=false\nrelease_tag=%s\nversion=%s\nkind=%s\nref=%s\nrevision=%s\n' \
+  "$release_tag" "$version" "$kind" "$ref" "${revision:-1}"

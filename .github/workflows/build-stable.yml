@@ -2,7 +2,7 @@ name: Build stable
 
 on:
   schedule:
-    - cron: "0 6 * * *"
+    - cron: "0 */6 * * *"
   workflow_dispatch:
     inputs:
       force:
@@ -90,6 +90,7 @@ jobs:
       version: ${{ needs.plan.outputs.version }}
       upstream_label: ${{ needs.plan.outputs.ref }}
       artifact_suffix: -stable
+      store_channels: stable,candidate
       prerelease: false
     secrets: inherit
 

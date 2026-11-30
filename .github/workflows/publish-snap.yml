@@ -23,6 +23,10 @@ on:
         description: Suffix used by build-snap.yml for the artifact name
         required: true
         type: string
+      store_channels:
+        description: Comma-separated Snap Store channels to release to (defaults to the channel input)
+        required: false
+        type: string
       prerelease:
         description: Mark the GitHub release as a prerelease
         required: false
@@ -44,6 +48,48 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: limusic-community-snap${{ inputs.artifact_suffix }}
+
+      - name: Verify the checksum
+        run: |
+          set -euo pipefail
+          sha256sum -c limusic-community_*.snap.sha256
+
+      - name: Install snapcraft
+        if: vars.PUBLISH_TO_STORE == 'true'
+        run: sudo snap install snapcraft --classic
+
+      - name: Upload to the Snap Store
+        if: vars.PUBLISH_TO_STORE == 'true'
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          STORE_CHANNELS: ${{ inputs.store_channels }}
+          DEFAULT_CHANNEL: ${{ inputs.channel }}
+        run: |
+          set -euo pipefail
+          if [[ -z ${SNAPCRAFT_STORE_CREDENTIALS:-} ]]; then
+            echo "::error::SNAPCRAFT_STORE_CREDENTIALS is not set"
+            exit 1
+          fi
+
+          channels=${STORE_CHANNELS:-$DEFAULT_CHANNEL}
+          snap=$(ls limusic-community_*.snap | head -n1)
+          version=${snap#limusic-community_}
+          version=${version%_amd64.snap}
+
+          # The store rejects a binary that was already uploaded, so a retried
+          # run must not fail when this revision is already there.
+          if snapcraft revisions limusic-community 2>/dev/null \
+              | awk 'NR > 1 { print $4 }' | grep -qxF "$version"; then
+            echo "Revision for $version already exists in the store; nothing to upload."
+            exit 0
+          fi
+
+          release=""
+          for channel in ${channels//,/ }; do
+            release="${release:+$release,}latest/$channel"
+          done
+          echo "Releasing $version to $release"
+          snapcraft upload --release="$release" "$snap"
 
       - name: Render the release notes
         env:

@@ -41,15 +41,17 @@ Ubuntu 24.04 or newer on `amd64`. The app appears in the desktop menu, or run
 
 ## Release channels
 
-| Channel | Upstream source | Version | Status |
-| --- | --- | --- | --- |
-| `stable` | latest stable release | `1.4.1-7` | automatic, daily |
-| `candidate` | latest release candidate | `<version>-<revision>` | automatic, daily |
-| `beta` | `dev` branch | `git-dev-<sha>` | dormant |
-| `edge` | `master` branch | `git-<sha>` | dormant |
+| Channel | Upstream source | Version | Store | Status |
+| --- | --- | --- | --- | --- |
+| `stable` | latest stable release | `1.4.1-7` | `latest/stable` | automatic, every 6 h |
+| `candidate` | latest release candidate | `<version>-<revision>` | `latest/candidate` | automatic, every 3 h |
+| `beta` | `dev` branch | `git-dev-<sha>` | `latest/beta` | dormant |
+| `edge` | `master` branch | `git-<sha>` | `latest/edge` | dormant |
 
 Only `stable` and `candidate` are built automatically. The `beta` and `edge`
 workflows exist but are not scheduled; they run only when triggered by hand.
+A new upstream release or release candidate is picked up by the scheduled run
+and published both to the Snap Store and as a GitHub Release.
 
 The Snap Store name `limusic` belongs to another publisher, so this project is
 published as `limusic-community`. Store installs track `latest/stable`; the

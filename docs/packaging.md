@@ -207,22 +207,42 @@ The snap is published in the Snap Store as `limusic-community`; revision 5
 another publisher (`sidaliteir`, maintainer of `sidalit/limusic-snap`).
 
 The recipe declares no named `dbus` or `mpris` slot, so revisions pass the
-store's automatic review without a human. Upload a build with:
+store's automatic review without a human.
+
+`publish-snap.yml` uploads every build to the store when the repository variable
+`PUBLISH_TO_STORE` is `true`. The `stable` builds go to `latest/stable` and
+`latest/candidate` in one upload, so the candidate channel never lags behind
+stable; `candidate` builds go to `latest/candidate`. The upload runs before the
+GitHub release is created, so a store failure leaves no release behind and the
+next scheduled run tries again. A revision that is already in the store is
+skipped, which makes retries safe.
+
+To enable the upload, set the repository secret `SNAPCRAFT_STORE_CREDENTIALS`
+(an exported login scoped to this snap) and the variable `PUBLISH_TO_STORE`:
+
+```bash
+snapcraft export-login --snaps=limusic-community \
+  --channels=stable,candidate,beta,edge \
+  --acls=package_access,package_push,package_release \
+  --expires=2027-11-30 - \
+  | gh secret set SNAPCRAFT_STORE_CREDENTIALS --repo NetNexusOrg/limusic-snap
+gh variable set PUBLISH_TO_STORE --body=true --repo NetNexusOrg/limusic-snap
+```
+
+A manual upload is still possible:
 
 ```bash
 snapcraft upload --release=latest/stable limusic-community_<version>_amd64.snap
 ```
 
-The CI workflows publish to GitHub only; the store upload is a manual step.
-
 ## Release channels
 
-| Channel | Upstream source | Version scheme | Status |
-| --- | --- | --- | --- |
-| `stable` | latest stable tag | `<upstream>-<revision>` | automatic, daily |
-| `candidate` | newest prerelease tag | `<upstream>-1` | automatic, daily |
-| `beta` | `dev` branch | `git-dev-<sha7>` | dormant |
-| `edge` | `master` branch | `git-<sha7>` | dormant |
+| Channel | Upstream source | Version scheme | Store | Status |
+| --- | --- | --- | --- | --- |
+| `stable` | latest stable tag | `<upstream>-<revision>` | `latest/stable` | automatic, every 6 h |
+| `candidate` | newest prerelease tag | `<upstream>-<revision>` | `latest/candidate` | automatic, every 3 h |
+| `beta` | `dev` branch | `git-dev-<sha7>` | `latest/beta` | dormant |
+| `edge` | `master` branch | `git-<sha7>` | `latest/edge` | dormant |
 
 `beta` and `edge` builds use `grade: devel` and pin the exact commit with
 `source-commit`, so every release reproduces one tree. The branch builds are
@@ -233,8 +253,8 @@ not committed to `main`; only the stable bump is.
 Each channel has its own workflow, so schedules, permissions and failures are
 independent:
 
-- `.github/workflows/build-stable.yml` runs every day at 06:00 UTC;
-- `.github/workflows/build-candidate.yml` runs every day at 06:00 UTC;
+- `.github/workflows/build-stable.yml` runs every 6 hours;
+- `.github/workflows/build-candidate.yml` runs every 3 hours;
 - `.github/workflows/build-beta.yml` and `build-edge.yml` are **dormant**: they
   only run on demand. Uncomment the `schedule` block in the file to activate
   them.
@@ -246,14 +266,21 @@ The workflows share three building blocks:
 - `build-snap.yml` prepares the source (bump for stable, prerelease tag for
   candidate, `source-commit` for branches), packs, lints and uploads the
   artifact;
-- `publish-snap.yml` renders `docs/release-notes-template.md` and creates the
-  GitHub release.
+- `publish-snap.yml` verifies the checksum, uploads to the Snap Store (when
+  enabled), renders `docs/release-notes-template.md` and creates the GitHub
+  release.
 
 `stable` commits its bump to `main` with `[skip ci]`; `candidate`, `beta` and
 `edge` build from a modified workspace without committing. A channel is skipped
-when its release already exists. The `stable` release reuses the packaging
+when its release already exists, so the scheduled runs are polling for a new
+upstream tag rather than rebuilding. The `stable` release reuses the packaging
 revision currently in the recipe, so a packaging-only fix publishes `v1.4.1-7`,
 `v1.4.1-8` and so on without waiting for a new upstream tag.
+
+Rebuilding the same upstream prerelease increments its revision
+(`1.5.0-rc.3-1`, `1.5.0-rc.3-2`, ...). That is how a candidate built before a
+recipe change is replaced: `force=true` computes the next revision instead of
+reusing the existing tag.
 
 To rebuild a channel:
 
@@ -263,6 +290,9 @@ gh workflow run build-candidate.yml -f force=true
 gh workflow run build-edge.yml -f force=true   # dormant channel
 ```
 
+`force=true` on `stable` or `candidate` always creates a new revision, because
+the store refuses a binary that was already uploaded.
+
 If any step fails, the workflow opens or comments on an issue titled
 `Build <channel> failed`.
 
@@ -271,7 +301,8 @@ Running the scripts locally:
 ```bash
 GITHUB_REPOSITORY=NetNexusOrg/limusic-snap ./scripts/channel-release.sh stable
 ./scripts/bump-upstream.sh v1.5.0
-./scripts/prepare-prerelease.sh v1.5.0-rc.1
+./scripts/prepare-prerelease.sh v1.5.0-rc.1      # revision 1
+./scripts/prepare-prerelease.sh v1.5.0-rc.1 2    # rebuild as revision 2
 ./scripts/switch-to-ref.sh dev
 ```
 
