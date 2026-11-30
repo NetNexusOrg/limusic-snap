@@ -217,12 +217,17 @@ GitHub release is created, so a store failure leaves no release behind and the
 next scheduled run tries again. A revision that is already in the store is
 skipped, which makes retries safe.
 
+Only one release of each class is kept on GitHub. After a new stable or
+candidate release is created, `publish-snap.yml` deletes the older releases of
+the same class together with their tags. Set the repository variable
+`KEEP_ONE_RELEASE` to `false` to keep the full history instead.
+
 To enable the upload, set the repository secret `SNAPCRAFT_STORE_CREDENTIALS`
 (an exported login scoped to this snap) and the variable `PUBLISH_TO_STORE`:
 
 ```bash
 snapcraft export-login --snaps=limusic-community \
-  --channels=stable,candidate,beta,edge \
+  --channels=stable,candidate \
   --acls=package_access,package_push,package_release \
   --expires=2027-11-30 - \
   | gh secret set SNAPCRAFT_STORE_CREDENTIALS --repo NetNexusOrg/limusic-snap
@@ -241,12 +246,6 @@ snapcraft upload --release=latest/stable limusic-community_<version>_amd64.snap
 | --- | --- | --- | --- | --- |
 | `stable` | latest stable tag | `<upstream>-<revision>` | `latest/stable` | automatic, every 6 h |
 | `candidate` | newest prerelease tag | `<upstream>-<revision>` | `latest/candidate` | automatic, every 3 h |
-| `beta` | `dev` branch | `git-dev-<sha7>` | `latest/beta` | dormant |
-| `edge` | `master` branch | `git-<sha7>` | `latest/edge` | dormant |
-
-`beta` and `edge` builds use `grade: devel` and pin the exact commit with
-`source-commit`, so every release reproduces one tree. The branch builds are
-not committed to `main`; only the stable bump is.
 
 ## Automation
 
@@ -254,24 +253,20 @@ Each channel has its own workflow, so schedules, permissions and failures are
 independent:
 
 - `.github/workflows/build-stable.yml` runs every 6 hours;
-- `.github/workflows/build-candidate.yml` runs every 3 hours;
-- `.github/workflows/build-beta.yml` and `build-edge.yml` are **dormant**: they
-  only run on demand. Uncomment the `schedule` block in the file to activate
-  them.
+- `.github/workflows/build-candidate.yml` runs every 3 hours.
 
 The workflows share three building blocks:
 
 - `scripts/channel-release.sh <channel>` resolves the release tag and version,
   and prints `skip=true` when that release already exists;
 - `build-snap.yml` prepares the source (bump for stable, prerelease tag for
-  candidate, `source-commit` for branches), packs, lints and uploads the
-  artifact;
+  candidate), packs, lints and uploads the artifact;
 - `publish-snap.yml` verifies the checksum, uploads to the Snap Store (when
   enabled), renders `docs/release-notes-template.md` and creates the GitHub
   release.
 
-`stable` commits its bump to `main` with `[skip ci]`; `candidate`, `beta` and
-`edge` build from a modified workspace without committing. A channel is skipped
+`stable` commits its bump to `main` with `[skip ci]`; `candidate` builds from
+a modified workspace without committing. A channel is skipped
 when its release already exists, so the scheduled runs are polling for a new
 upstream tag rather than rebuilding. The `stable` release reuses the packaging
 revision currently in the recipe, so a packaging-only fix publishes `v1.4.1-7`,
@@ -287,7 +282,6 @@ To rebuild a channel:
 ```bash
 gh workflow run build-stable.yml -f force=true
 gh workflow run build-candidate.yml -f force=true
-gh workflow run build-edge.yml -f force=true   # dormant channel
 ```
 
 `force=true` on `stable` or `candidate` always creates a new revision, because
@@ -303,7 +297,6 @@ GITHUB_REPOSITORY=NetNexusOrg/limusic-snap ./scripts/channel-release.sh stable
 ./scripts/bump-upstream.sh v1.5.0
 ./scripts/prepare-prerelease.sh v1.5.0-rc.1      # revision 1
 ./scripts/prepare-prerelease.sh v1.5.0-rc.1 2    # rebuild as revision 2
-./scripts/switch-to-ref.sh dev
 ```
 
 ## Credits

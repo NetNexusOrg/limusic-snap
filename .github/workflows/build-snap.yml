@@ -16,12 +16,8 @@ on:
         description: Upstream tag to bump to before building (for example v1.5.0)
         required: false
         type: string
-      upstream_ref:
-        description: Upstream branch to build from instead of a tag (dev or master)
-        required: false
-        type: string
       artifact_suffix:
-        description: Suffix for the uploaded artifact name, for example -edge
+        description: Suffix for the uploaded artifact name, for example -candidate
         required: false
         type: string
       prerelease_revision:
@@ -70,12 +66,6 @@ jobs:
           else
             ./scripts/prepare-prerelease.sh "$UPSTREAM_TAG" "${PRERELEASE_REVISION:-1}"
           fi
-
-      - name: Switch to the upstream branch
-        if: inputs.upstream_ref != ''
-        env:
-          UPSTREAM_REF: ${{ inputs.upstream_ref }}
-        run: ./scripts/switch-to-ref.sh "$UPSTREAM_REF"
 
       - name: Set up LXD
         uses: canonical/setup-lxd@v1

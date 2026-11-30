@@ -27,7 +27,6 @@ jobs:
       skip: ${{ steps.plan.outputs.skip }}
       release_tag: ${{ steps.plan.outputs.release_tag }}
       version: ${{ steps.plan.outputs.version }}
-      kind: ${{ steps.plan.outputs.kind }}
       ref: ${{ steps.plan.outputs.ref }}
     steps:
       - name: Check out

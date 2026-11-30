@@ -45,13 +45,11 @@ Ubuntu 24.04 or newer on `amd64`. The app appears in the desktop menu, or run
 | --- | --- | --- | --- | --- |
 | `stable` | latest stable release | `1.4.1-7` | `latest/stable` | automatic, every 6 h |
 | `candidate` | latest release candidate | `<version>-<revision>` | `latest/candidate` | automatic, every 3 h |
-| `beta` | `dev` branch | `git-dev-<sha>` | `latest/beta` | dormant |
-| `edge` | `master` branch | `git-<sha>` | `latest/edge` | dormant |
 
-Only `stable` and `candidate` are built automatically. The `beta` and `edge`
-workflows exist but are not scheduled; they run only when triggered by hand.
 A new upstream release or release candidate is picked up by the scheduled run
-and published both to the Snap Store and as a GitHub Release.
+and published both to the Snap Store and as a GitHub Release. Only the newest
+stable release and the newest release candidate are kept on GitHub; older ones
+are deleted automatically once a newer one is published.
 
 The Snap Store name `limusic` belongs to another publisher, so this project is
 published as `limusic-community`. Store installs track `latest/stable`; the
@@ -64,7 +62,6 @@ GitHub Releases carry the same binaries for every channel.
 - Audio playback through libmpv, with MPRIS media keys and a tray icon.
 - Synced lyrics, artwork-based colors and music videos, including H.264/AAC.
 - Last.fm scrobbling, with the API credentials built in.
-- A single running instance, so links open in the window you already have.
 - Updates through snapd, not the in-app updater.
 
 ## Known limitations

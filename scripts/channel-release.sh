@@ -5,9 +5,9 @@
 #   scripts/channel-release.sh stable
 #
 # Prints `skip=true` when there is nothing new to publish. Otherwise prints
-# `skip=false` plus the release tag, packaging version, the source kind (`tag`
-# or `ref`), the upstream ref to build and the packaging revision. Human-readable messages go to stderr
-# so the output stays parseable by the workflow.
+# `skip=false` plus the release tag, packaging version, the upstream tag to
+# build and the packaging revision. Human-readable messages go to stderr so the
+# output stays parseable by the workflow.
 #
 # Requires GH_TOKEN (or a logged-in gh) and GITHUB_REPOSITORY. Set FORCE=true to
 # rebuild a release that already exists.
@@ -15,9 +15,9 @@ set -euo pipefail
 
 channel=${1:-}
 case "$channel" in
-  stable | candidate | beta | edge) ;;
+  stable | candidate) ;;
   *)
-    echo "usage: $0 <stable|candidate|beta|edge>" >&2
+    echo "usage: $0 <stable|candidate>" >&2
     exit 2
     ;;
 esac
@@ -50,7 +50,6 @@ case "$channel" in
     tag=$(gh api "repos/$upstream/releases/latest" --jq .tag_name)
     base=${tag#v}
     version=$(recipe_version "$base")
-    kind=tag
     ref=$tag
     release_tag="v$version"
     ;;
@@ -77,24 +76,8 @@ case "$channel" in
     fi
     revision=$(( ${latest_revision:-0} + 1 ))
     version="$base-$revision"
-    kind=tag
     ref=$tag
     release_tag="v$version"
-    ;;
-  beta | edge)
-    if [[ $channel == beta ]]; then
-      branch=dev
-      version_prefix=git-dev
-    else
-      branch=master
-      version_prefix=git
-    fi
-    sha=$(gh api "repos/$upstream/commits/$branch" --jq .sha)
-    short=${sha:0:7}
-    version="$version_prefix-$short"
-    kind=ref
-    ref=$branch
-    release_tag="$channel-$short"
     ;;
 esac
 
@@ -105,5 +88,5 @@ if [[ $force != true ]] && has_release "$release_tag"; then
 fi
 
 echo "$channel: will publish $release_tag from $ref" >&2
-printf 'skip=false\nrelease_tag=%s\nversion=%s\nkind=%s\nref=%s\nrevision=%s\n' \
-  "$release_tag" "$version" "$kind" "$ref" "${revision:-1}"
+printf 'skip=false\nrelease_tag=%s\nversion=%s\nref=%s\nrevision=%s\n' \
+  "$release_tag" "$version" "$ref" "${revision:-1}"

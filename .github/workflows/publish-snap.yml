@@ -130,3 +130,31 @@ jobs:
             --notes-file notes.md \
             "${args[@]}" "$snap" "$snap.sha256"
 
+      - name: Prune older releases
+        if: vars.KEEP_ONE_RELEASE != 'false'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PRERELEASE: ${{ inputs.prerelease }}
+          KEEP: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          # Keep one stable and one prerelease on GitHub: the new release
+          # already exists at this point, so removing the older ones of the
+          # same class never leaves the channel empty. A store or build
+          # failure aborts before this step, keeping the previous release.
+          if [[ $PRERELEASE == true ]]; then
+            filter='select(.isPrerelease)'
+          else
+            filter='select(.isPrerelease | not)'
+          fi
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 \
+              --json tagName,isPrerelease \
+            | jq -r ".[] | $filter | .tagName" \
+            | { grep -vxF "$KEEP" || true; } \
+            | while read -r old; do
+                [[ -n $old ]] || continue
+                echo "Deleting older release $old"
+                gh release delete "$old" --repo "$GITHUB_REPOSITORY" \
+                  --cleanup-tag --yes
+              done
