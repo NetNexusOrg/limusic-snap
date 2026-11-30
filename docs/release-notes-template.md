@@ -32,7 +32,7 @@ SHA-256:
   libsphinxbase needs.
 - GStreamer `libav` plugin staged into the Snap, so H.264/AAC music videos play.
 - Last.fm API credentials compiled into the binary.
-- MPRIS/media keys, tray, single instance, local music, audio playback and
+- MPRIS/media keys, tray, local music, audio playback and
   Google login.
 - Strict confinement with only the documented interfaces.
 

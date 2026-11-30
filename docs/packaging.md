@@ -27,7 +27,7 @@ From the repository root:
 snapcraft pack --use-lxd
 ```
 
-The result is `limusic-community_1.4.1-6_amd64.snap`.
+The result is `limusic-community_1.4.1-7_amd64.snap`.
 
 Building on the host with `--destructive-mode` is possible but only recommended
 on a disposable Ubuntu 24.04 machine, because it installs build dependencies on
@@ -50,10 +50,16 @@ music videos. The GNOME `desktop-launch` adds `$SNAP/usr/lib/$ARCH/gstreamer-1.0
 to `GST_PLUGIN_PATH`, so the staged plugin is loaded automatically. It is built
 against the same GStreamer 1.24 that `gnome-46-2404` provides.
 
-One patch is applied in `override-pull` with `git apply --check` and a hard
-failure if it stops applying: `snap/local/disable-updater.patch` turns the
-in-app Tauri updater off, so a strict Snap never offers to replace its own
-files.
+Two patches are applied in `override-pull`, both with `git apply --check` and a
+hard failure if one stops applying:
+
+- `snap/local/disable-updater.patch` turns the in-app Tauri updater off, so a
+  strict Snap never offers to replace its own files.
+- `snap/local/mpris-name.patch` changes the MPRIS identity from `limusic` to
+  `limusic-community` so it matches the `mpris` slot's default name. Without the
+  patch the slot would need an explicit `name` attribute, and any `name` on an
+  `mpris` or `dbus` slot forces a manual store review (`deny-connection` in
+  snapd's base declaration). The patch only affects the Snap build.
 
 European Portuguese (`pt-PT`) is not patched in any more. Upstream added it to
 the language picker in 1.5.0; builds pinned to 1.4.1 therefore show Brazilian
@@ -63,7 +69,7 @@ Portuguese only, and the picker gains `Português (Portugal)` as soon as the
 ## Install a local build
 
 ```bash
-sudo snap install --dangerous ./limusic-community_1.4.1-6_amd64.snap
+sudo snap install --dangerous ./limusic-community_1.4.1-7_amd64.snap
 ```
 
 ## Last.fm credentials
@@ -119,11 +125,14 @@ The Snap declares the minimum needed for its documented behavior:
   inside the sandbox`. It is auto-connected and grants no payload access.
 - `audio-playback` — libmpv output through PulseAudio/PipeWire.
 - `home` — local music in non-hidden home directories.
-- `mpris` slot — owns `org.mpris.MediaPlayer2.limusic` for media keys/widgets.
-- `single-instance` slot — session D-Bus name
-  `com.limusic.desktop.SingleInstance`, owned by the Tauri single-instance
-  plugin. A second launch hands its arguments to the running window instead of
-  starting a new process. Store publishing would require approval for this name.
+- `mpris` slot — owns `org.mpris.MediaPlayer2.limusic-community` for media
+  keys/widgets. It deliberately has no `name` attribute: snapd then falls back
+  to the snap name, which keeps the revision out of manual store review. The
+  `mpris-name.patch` build patch makes the app use the same identity.
+
+There is no `dbus` slot: it always needs a `name` attribute, which would force
+the same manual review, so single-instance is unavailable in the Snap. See the
+limitations below.
 
 Desktop, display, GPU and settings interfaces come from the GNOME extension.
 
@@ -137,6 +146,10 @@ Desktop, display, GPU and settings interfaces come from the GNOME extension.
   read it.
 - **Global shortcuts:** X11 works through the `x11` interface. On Wayland the
   desktop portal may ask for approval, so treat global shortcuts as best-effort.
+- **Single instance:** the Tauri single-instance plugin owns a session D-Bus
+  name, and strict confinement only allows that through a `dbus` slot, which
+  always needs a `name` and therefore a one-off manual store review. Without it,
+  a second launch opens a second window instead of reusing the first.
 - **Karaoke:** the vocal-removal models download into the Snap's private data
   directory, which works, but GPU acceleration is best-effort. It depends on
   Vulkan/DRM access provided by the GNOME extension and has not been validated
@@ -172,7 +185,7 @@ Useful diagnostics:
 snap connections limusic-community
 sudo snap install snappy-debug
 snappy-debug
-snapcraft lint ./limusic-community_1.4.1-6_amd64.snap
+snapcraft lint ./limusic-community_1.4.1-7_amd64.snap
 ```
 
 ## Updates
@@ -190,8 +203,8 @@ For a local build, rebuild and reinstall with `--dangerous`.
 ## Publishing
 
 Releases are published only to GitHub, one release per channel. Nothing is
-uploaded to the Snap Store, so the `mpris` and `single-instance` slots never go
-through store review.
+uploaded to the Snap Store, and the recipe declares no named `dbus` or `mpris`
+slot, so a revision would pass automatic review if it were uploaded.
 
 The store name `limusic` belongs to another publisher (`sidaliteir`,
 maintainer of `sidalit/limusic-snap`); this project registered
@@ -234,8 +247,8 @@ The workflows share three building blocks:
 `stable` commits its bump to `main` with `[skip ci]`; `candidate`, `beta` and
 `edge` build from a modified workspace without committing. A channel is skipped
 when its release already exists. The `stable` release reuses the packaging
-revision currently in the recipe, so a packaging-only fix publishes `v1.4.1-6`,
-`v1.4.1-7` and so on without waiting for a new upstream tag.
+revision currently in the recipe, so a packaging-only fix publishes `v1.4.1-7`,
+`v1.4.1-8` and so on without waiting for a new upstream tag.
 
 To rebuild a channel:
 

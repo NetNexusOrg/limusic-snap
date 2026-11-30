@@ -1,0 +1,13 @@
+diff --git a/src-tauri/src/media.rs b/src-tauri/src/media.rs
+index 9e0f22f..f25a3b3 100644
+--- a/src-tauri/src/media.rs
++++ b/src-tauri/src/media.rs
+@@ -102,7 +102,7 @@ fn run(app: AppHandle, rx: std::sync::mpsc::Receiver<MediaUpdate>) {
+     #[cfg(not(target_os = "windows"))]
+     let hwnd = None;
+ 
+-    let config = PlatformConfig { dbus_name: "limusic", display_name: "Limusic", hwnd };
++    let config = PlatformConfig { dbus_name: "limusic-community", display_name: "Limusic", hwnd };
+     let mut controls = match MediaControls::new(config) {
+         Ok(c) => c,
+         Err(e) => {

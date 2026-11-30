@@ -1,7 +1,7 @@
 name: limusic-community
 title: Limusic
 base: core24
-version: "1.4.1-6"
+version: "1.4.1-7"
 grade: stable
 confinement: strict
 license: GPL-3.0-only
@@ -47,18 +47,13 @@ apps:
       - home
     slots:
       - mpris
-      - single-instance
 
 slots:
+  # No `name`: snapd then allows org.mpris.MediaPlayer2.@{SNAP_INSTANCE_NAME}.
+  # A named mpris slot (like a named dbus slot) triggers a one-off manual store
+  # review, and mpris-name.patch points the app at the same default name.
   mpris:
     interface: mpris
-    name: limusic
-  # The Tauri single-instance plugin owns this D-Bus name, derived from the
-  # upstream app identifier com.limusic.desktop.
-  single-instance:
-    interface: dbus
-    bus: session
-    name: com.limusic.desktop.SingleInstance
 
 parts:
   limusic:
@@ -91,7 +86,7 @@ parts:
       set -eux
       craftctl default
       cd "$CRAFT_PART_SRC"
-      for patch in disable-updater.patch; do
+      for patch in disable-updater.patch mpris-name.patch; do
         path="$CRAFT_PROJECT_DIR/snap/local/$patch"
         if git apply --check "$path"; then
           git apply "$path"
