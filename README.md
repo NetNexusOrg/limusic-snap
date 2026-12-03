@@ -30,10 +30,10 @@ sudo snap install limusic-community
 Or install a GitHub release directly:
 
 ```bash
-curl -LO https://github.com/NetNexusOrg/limusic-snap/releases/download/v1.4.1-7/limusic-community_1.4.1-7_amd64.snap
-curl -LO https://github.com/NetNexusOrg/limusic-snap/releases/download/v1.4.1-7/limusic-community_1.4.1-7_amd64.snap.sha256
-sha256sum -c limusic-community_1.4.1-7_amd64.snap.sha256
-sudo snap install --dangerous ./limusic-community_1.4.1-7_amd64.snap
+curl -LO https://github.com/NetNexusOrg/limusic-snap/releases/download/v1.5.0-1/limusic-community_1.5.0-1_amd64.snap
+curl -LO https://github.com/NetNexusOrg/limusic-snap/releases/download/v1.5.0-1/limusic-community_1.5.0-1_amd64.snap.sha256
+sha256sum -c limusic-community_1.5.0-1_amd64.snap.sha256
+sudo snap install --dangerous ./limusic-community_1.5.0-1_amd64.snap
 ```
 
 Ubuntu 24.04 or newer on `amd64`. The app appears in the desktop menu, or run
@@ -43,7 +43,7 @@ Ubuntu 24.04 or newer on `amd64`. The app appears in the desktop menu, or run
 
 | Channel | Upstream source | Version | Store | Status |
 | --- | --- | --- | --- | --- |
-| `stable` | latest stable release | `1.4.1-7` | `latest/stable` | automatic, every 6 h |
+| `stable` | latest stable release | `1.5.0-1` | `latest/stable` | automatic, every 6 h |
 | `candidate` | latest release candidate | `<version>-<revision>` | `latest/candidate` | automatic, every 3 h |
 
 A new upstream release or release candidate is picked up by the scheduled run
@@ -82,7 +82,7 @@ sudo snap install lxd && lxd init --minimal
 snapcraft pack --use-lxd
 ```
 
-The result is `limusic-community_1.4.1-7_amd64.snap`. Build options, Last.fm credentials,
+The result is `limusic-community_1.5.0-1_amd64.snap`. Build options, Last.fm credentials,
 CI, interfaces and publishing are documented in
 [docs/packaging.md](docs/packaging.md).
 

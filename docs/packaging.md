@@ -4,7 +4,7 @@ Technical documentation for the unofficial Limusic Snap. For installation, see
 the [README](../README.md).
 
 This repository is packaging-only. It does not vendor or fork the upstream
-source; the build fetches the upstream `v1.4.1` tag from Git.
+source; the build fetches the upstream `v1.5.0` tag from Git.
 
 ## Requirements
 
@@ -27,7 +27,7 @@ From the repository root:
 snapcraft pack --use-lxd
 ```
 
-The result is `limusic-community_1.4.1-7_amd64.snap`.
+The result is `limusic-community_1.5.0-1_amd64.snap`.
 
 Building on the host with `--destructive-mode` is possible but only recommended
 on a disposable Ubuntu 24.04 machine, because it installs build dependencies on
@@ -69,7 +69,7 @@ Portuguese only, and the picker gains `Português (Portugal)` as soon as the
 ## Install a local build
 
 ```bash
-sudo snap install --dangerous ./limusic-community_1.4.1-7_amd64.snap
+sudo snap install --dangerous ./limusic-community_1.5.0-1_amd64.snap
 ```
 
 ## Last.fm credentials
@@ -185,7 +185,7 @@ Useful diagnostics:
 snap connections limusic-community
 sudo snap install snappy-debug
 snappy-debug
-snapcraft lint ./limusic-community_1.4.1-7_amd64.snap
+snapcraft lint ./limusic-community_1.5.0-1_amd64.snap
 ```
 
 ## Updates
@@ -203,7 +203,7 @@ For a local build, rebuild and reinstall with `--dangerous`.
 ## Publishing
 
 The snap is published in the Snap Store as `limusic-community`; revision 5
-(`1.4.1-7`) is released to `latest/stable`. The store name `limusic` belongs to
+(`1.5.0-1`) is released to `latest/stable`. The store name `limusic` belongs to
 another publisher (`sidaliteir`, maintainer of `sidalit/limusic-snap`).
 
 The recipe declares no named `dbus` or `mpris` slot, so revisions pass the
@@ -269,8 +269,8 @@ The workflows share three building blocks:
 a modified workspace without committing. A channel is skipped
 when its release already exists, so the scheduled runs are polling for a new
 upstream tag rather than rebuilding. The `stable` release reuses the packaging
-revision currently in the recipe, so a packaging-only fix publishes `v1.4.1-7`,
-`v1.4.1-8` and so on without waiting for a new upstream tag.
+revision currently in the recipe, so a packaging-only fix publishes `v1.5.0-1`,
+`v1.5.0-8` and so on without waiting for a new upstream tag.
 
 Rebuilding the same upstream prerelease increments its revision
 (`1.5.0-rc.3-1`, `1.5.0-rc.3-2`, ...). That is how a candidate built before a
